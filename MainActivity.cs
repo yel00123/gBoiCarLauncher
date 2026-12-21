@@ -11,6 +11,7 @@ using Android.Runtime;
 using Android.Views;
 using Android.Webkit;
 using Android.Widget;
+using Orientation = Android.Widget.Orientation;
 
 namespace gBoiCarLauncher
 {
