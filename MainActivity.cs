@@ -12,6 +12,12 @@ using Android.Views;
 using Android.Webkit;
 using Android.Widget;
 using Orientation = Android.Widget.Orientation;
+[assembly: Android.App.UsesPermission(Android.Manifest.Permission.AccessFineLocation)]
+[assembly: Android.App.UsesPermission(Android.Manifest.Permission.AccessCoarseLocation)]
+[assembly: Android.App.UsesPermission(Android.Manifest.Permission.Internet)]
+[assembly: Android.App.UsesPermission(Android.Manifest.Permission.AccessNetworkState)]
+[assembly: Android.App.UsesPermission(Android.Manifest.Permission.QueryAllPackages)]
+
 
 namespace gBoiCarLauncher
 {
