@@ -1,38 +1,36 @@
-name: Build Android APK
+name: Build and Release gBoiCarLauncher
 
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch:
 
-env:
-  CheckEolTargetFramework: false
-  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
+    - name: Setup .NET 8
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
 
-      - name: Force .NET 8 SDK
-        run: dotnet new globaljson --sdk-version 8.0.100 --roll-forward latestFeature --force
+    - name: Install Android workload
+      run: dotnet workload install android
 
-      - name: Install Android Workload
-        run: dotnet workload install android
+    - name: Build Signed APK
+      run: dotnet publish -c Release -f net8.0-android /p:AndroidPackageFormat=apk
 
-      - name: Build & Sign APK
-        run: dotnet publish -f net8.0-android -c Release -o ./output -p:CheckEolTargetFramework=false
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: gBoiCarLauncher-APK
-          path: ./output/*-Signed.apk
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: v1.0.${{ github.run_number }}
+        name: Release v1.0.${{ github.run_number }}
+        files: "**/bin/Release/net8.0-android/publish/*-Signed.apk"
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

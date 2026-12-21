@@ -52,6 +52,9 @@ namespace gBoiCarLauncher
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
+            var updater = new UpdateChecker(this);
+_ = updater.CheckForUpdatesAsync();
+
             Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
             _tripStartMillis = SystemClock.ElapsedRealtime();
 
