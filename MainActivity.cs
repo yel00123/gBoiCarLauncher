@@ -5,7 +5,6 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.Graphics;
-using Android.Graphics.Drawables;
 using Android.Locations;
 using Android.Media;
 using Android.OS;
@@ -46,7 +45,6 @@ namespace gBoiCarLauncher
         private long _tripStartMillis;
         private int _rgbStep = 0;
 
-        // Palitan ito ng sarili mong free TomTom API key para sa live traffic layer
         private const string TomTomApiKey = "YOUR_TOMTOM_API_KEY";
 
         protected override void OnCreate(Bundle? savedInstanceState)
@@ -73,7 +71,7 @@ namespace gBoiCarLauncher
             root.SetBackgroundColor(Color.ParseColor("#0B0E14"));
             root.SetPadding(16, 16, 16, 16);
 
-            // ================= LEFT PANEL: SPEEDOMETER & COCKPIT =================
+            // LEFT PANEL: SPEEDOMETER & COCKPIT
             var leftPanel = new LinearLayout(this)
             {
                 Orientation = Orientation.Vertical
@@ -195,7 +193,7 @@ namespace gBoiCarLauncher
             bottomRow.AddView(btnAllApps);
             leftPanel.AddView(bottomRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            // ================= RIGHT PANEL: LIVE TRAFFIC MAP =================
+            // RIGHT PANEL: LIVE TRAFFIC MAP
             var rightPanel = new FrameLayout(this);
             var rightParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1.35f);
             rightPanel.LayoutParameters = rightParams;
@@ -236,53 +234,60 @@ namespace gBoiCarLauncher
             bool isNight = DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6;
             string mapStyle = isNight ? "night" : "main";
 
-            string html = $@"
-<!DOCTYPE html>
-<html>
-<head>
-<meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<link rel='stylesheet' href='https://unpkg.com>
-<script src='https://unpkg.com'></script>
-        private void LoadLiveMapHtml()
-        {
-            bool isNight = DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6;
-            string mapStyle = isNight ? "night" : "main";
-
-            string html = $@"
-<!DOCTYPE html>
+            string html = @"<!DOCTYPE html>
 <html>
 <head>
 <meta name='viewport' content='width=device-width, initial-scale=1.0'>
 <link rel='stylesheet' href='https://unpkg.com' />
 <script src='https://unpkg.com'></script>
 <style>
-  html, body, #map {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #0b0e14; }}
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b0e14; }
 </style>
 </head>
 <body>
 <div id='map'></div>
 <script>
-  var map = L.map('map', {{ zoomControl: false }}).setView([14.1792, 121.2856], 15);
-  L.tileLayer('https://tomtom.com{mapStyle}/{{z}}/{{x}}/{{y}}.png?key={TomTomApiKey}', {{
+        private void LoadLiveMapHtml()
+        {
+            bool isNight = DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6;
+            string mapStyle = isNight ? "night" : "main";
+
+            string html = @"<!DOCTYPE html>
+<html>
+<head>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<link rel='stylesheet' href='https://unpkg.com' />
+<script src='https://unpkg.com'></script>
+<style>
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b0e14; }
+</style>
+</head>
+<body>
+<div id='map'></div>
+<script>
+  var map = L.map('map', { zoomControl: false }).setView([14.1792, 121.2856], 15);
+  L.tileLayer('https://tomtom.com{z}/{x}/{y}.png?key=**KEY**', {
     maxZoom: 19
-  }}).addTo(map);
-  L.tileLayer('https://tomtom.com{{z}}/{{x}}/{{y}}.png?key={TomTomApiKey}', {{
+  }).addTo(map);
+  L.tileLayer('https://tomtom.com{z}/{x}/{y}.png?key=**KEY**', {
     maxZoom: 19,
     opacity: 0.85
-  }}).addTo(map);
-  var carMarker = L.circleMarker([14.1792, 121.2856], {{
+  }).addTo(map);
+  var carMarker = L.circleMarker([14.1792, 121.2856], {
     radius: 8,
     color: '#38bdf8',
     fillColor: '#0284c7',
     fillOpacity: 1
-  }}).addTo(map);
-  function updateCarPos(lat, lng) {{
+  }).addTo(map);
+  function updateCarPos(lat, lng) {
     carMarker.setLatLng([lat, lng]);
     map.panTo([lat, lng]);
-  }}
+  }
 </script>
 </body>
 </html>";
+
+            html = html.Replace("**STYLE**", mapStyle).Replace("**KEY**", TomTomApiKey);
             _mapWebView?.LoadDataWithBaseURL("https://localhost", html, "text/html", "UTF-8", null);
         }
 
@@ -312,7 +317,6 @@ namespace gBoiCarLauncher
 
         public void OnLocationChanged(Location location)
         {
-            // Speed in km/h (0 - 140 scale, zero-speed lock below 2 km/h)
             float speedKmh = location.HasSpeed ? location.Speed * 3.6f : 0f;
             if (speedKmh < 2.0f) speedKmh = 0f;
             if (speedKmh > 140f) speedKmh = 140f;
