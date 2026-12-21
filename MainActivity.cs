@@ -12,12 +12,12 @@ using Android.Views;
 using Android.Webkit;
 using Android.Widget;
 using Orientation = Android.Widget.Orientation;
+
 [assembly: Android.App.UsesPermission(Android.Manifest.Permission.AccessFineLocation)]
 [assembly: Android.App.UsesPermission(Android.Manifest.Permission.AccessCoarseLocation)]
 [assembly: Android.App.UsesPermission(Android.Manifest.Permission.Internet)]
 [assembly: Android.App.UsesPermission(Android.Manifest.Permission.AccessNetworkState)]
 [assembly: Android.App.UsesPermission(Android.Manifest.Permission.QueryAllPackages)]
-
 
 namespace gBoiCarLauncher
 {
@@ -41,7 +41,6 @@ namespace gBoiCarLauncher
         private TextView? _speedText, _odometerText, _tripTimerText, _dateTimeText, _badgeText;
         private WebView? _mapWebView;
         private Handler? _uiHandler;
-
         private double _totalOdometerKm = 0.0;
         private Location? _lastLocation;
         private long _tripStartMillis;
@@ -52,8 +51,9 @@ namespace gBoiCarLauncher
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
+
             var updater = new UpdateChecker(this);
-_ = updater.CheckForUpdatesAsync();
+            _ = updater.CheckForUpdatesAsync();
 
             Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
             _tripStartMillis = SystemClock.ElapsedRealtime();
@@ -104,6 +104,7 @@ _ = updater.CheckForUpdatesAsync();
 
             var statsRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             statsRow.SetPadding(0, 14, 0, 14);
+
             _odometerText = new TextView(this) { Text = $"ODO: {_totalOdometerKm:00000.0} km", TextSize = 14f, Gravity = GravityFlags.Start };
             _odometerText.SetTextColor(Color.ParseColor("#E2E8F0"));
             _odometerText.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
@@ -123,10 +124,13 @@ _ = updater.CheckForUpdatesAsync();
 
             var btnApple = CreateBtn("Apple Music", "#FA243C");
             btnApple.Click += (s, e) => LaunchApp("com.apple.android.music");
+
             var btnPrev = CreateBtn("⏮", "#334155");
             btnPrev.Click += (s, e) => SendMediaKey(Keycode.MediaPrevious);
+
             var btnPlay = CreateBtn("⏯", "#0284C7");
             btnPlay.Click += (s, e) => SendMediaKey(Keycode.MediaPlayPause);
+
             var btnNext = CreateBtn("⏭", "#334155");
             btnNext.Click += (s, e) => SendMediaKey(Keycode.MediaNext);
 
@@ -139,10 +143,13 @@ _ = updater.CheckForUpdatesAsync();
             var bottomRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             bottomRow.SetGravity(GravityFlags.Center);
             bottomRow.SetPadding(0, 12, 0, 0);
+
             var btnBt = CreateBtn("Bluetooth", "#1D4ED8");
             btnBt.Click += (s, e) => StartActivity(new Intent(Android.Provider.Settings.ActionBluetoothSettings));
+
             var btnApps = CreateBtn("All Apps", "#0F766E");
             btnApps.Click += (s, e) => ShowAllApps();
+
             bottomRow.AddView(btnBt);
             bottomRow.AddView(btnApps);
             leftPanel.AddView(bottomRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
@@ -155,10 +162,12 @@ _ = updater.CheckForUpdatesAsync();
             _mapWebView.Settings.JavaScriptEnabled = true;
             _mapWebView.Settings.DomStorageEnabled = true;
             _mapWebView.SetWebViewClient(new WebViewClient());
+
             string style = (DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6) ? "night" : "main";
             _mapWebView.LoadUrl($"file:///android_asset/map.html?key={TomTomApiKey}&style={style}");
 
             rightPanel.AddView(_mapWebView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+
             root.AddView(leftPanel);
             root.AddView(rightPanel);
             SetContentView(root);
@@ -177,11 +186,15 @@ _ = updater.CheckForUpdatesAsync();
 
         private void SetupLocation()
         {
-            if (CheckSelfPermission(Android.Manifest.Permission.AccessFineLocation) != Permission.Granted)
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.M)
             {
-                RequestPermissions(new[] { Android.Manifest.Permission.AccessFineLocation, Android.Manifest.Permission.AccessCoarseLocation }, 101);
-                return;
+                if (CheckSelfPermission(Android.Manifest.Permission.AccessFineLocation) != Permission.Granted)
+                {
+                    RequestPermissions(new[] { Android.Manifest.Permission.AccessFineLocation, Android.Manifest.Permission.AccessCoarseLocation }, 101);
+                    return;
+                }
             }
+
             _locationManager = (LocationManager?)GetSystemService(LocationService);
             _locationManager?.RequestLocationUpdates(LocationManager.GpsProvider, 1000, 1f, this);
         }
@@ -197,7 +210,6 @@ _ = updater.CheckForUpdatesAsync();
             float speedKmh = location.HasSpeed ? location.Speed * 3.6f : 0f;
             if (speedKmh < 2.0f) speedKmh = 0f;
             if (speedKmh > 140f) speedKmh = 140f;
-
             if (_lastLocation != null && speedKmh > 0f)
             {
                 float d = _lastLocation.DistanceTo(location);
@@ -207,6 +219,7 @@ _ = updater.CheckForUpdatesAsync();
                     GetSharedPreferences("gBoiPrefs", FileCreationMode.Private)?.Edit()?.PutFloat("odometer_km", (float)_totalOdometerKm)?.Apply();
                 }
             }
+
             _lastLocation = location;
 
             RunOnUiThread(() =>
@@ -223,7 +236,7 @@ _ = updater.CheckForUpdatesAsync();
 
         private void StartClockAndRgbLoop()
         {
-            _uiHandler = new Handler(Looper.MainLooper!);
+            _uiHandler = new Handler();
             Action? tick = null;
             tick = () =>
             {
@@ -267,6 +280,7 @@ _ = updater.CheckForUpdatesAsync();
             mainIntent.AddCategory(Intent.CategoryLauncher);
             var apps = PackageManager.QueryIntentActivities(mainIntent, 0).OrderBy(r => r.LoadLabel(PackageManager)).ToList();
             var names = apps.Select(r => r.LoadLabel(PackageManager)).ToArray();
+
             new AlertDialog.Builder(this).SetTitle("All Apps").SetItems(names, (s, args) =>
             {
                 var pkg = apps[args.Which].ActivityInfo?.PackageName;
