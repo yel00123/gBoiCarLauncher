@@ -24,13 +24,13 @@ jobs:
       run: dotnet workload install android
 
     - name: Build Signed APK
-      run: dotnet publish -c Release -f net8.0-android34.0 /p:AndroidPackageFormat=apk
+      run: dotnet publish -c Release /p:AndroidPackageFormat=apk
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
         tag_name: v1.0.${{ github.run_number }}
         name: Release v1.0.${{ github.run_number }}
-        files: "**/bin/Release/net8.0-android34.0/publish/*-Signed.apk"
+        files: "**/*-Signed.apk"
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
