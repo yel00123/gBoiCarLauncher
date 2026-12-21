@@ -1,18 +1,17 @@
 using System;
-using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Android.App;
 using Android.Content;
+using Android.OS;
 using Android.Widget;
-using AndroidX.Core.Content;
 
 namespace gBoiCarLauncher
 {
     public class UpdateChecker
     {
-        private const string RepoApiUrl = "https://api.github.com/repos/yel00123/gBoiCarLauncher/releases/latest";
+        private const string RepoApiUrl = "http://schemas.android.com/apk/res/android";
         private readonly Activity _activity;
 
         public UpdateChecker(Activity activity)
@@ -58,44 +57,34 @@ namespace gBoiCarLauncher
             {
                 new AlertDialog.Builder(_activity)
                     .SetTitle("May Bagong Update!")
-                    .SetMessage($"Available na ang {newVersion} ng gBoiCarLauncher. I-download at i-install na ba?")
-                    .SetPositiveButton("Oo, Update", async (s, e) => await DownloadAndInstallApk(newVersion, apkUrl))
+                    .SetMessage($"Available na ang {newVersion} ng gBoiCarLauncher. I-download na ba sa head unit?")
+                    .SetPositiveButton("Oo, Download", (s, e) => StartSystemDownload(newVersion, apkUrl))
                     .SetNegativeButton("Mamaya na", (s, e) => { })
                     .Show();
             });
         }
 
-        private async Task DownloadAndInstallApk(string newVersion, string apkUrl)
+        private void StartSystemDownload(string newVersion, string apkUrl)
         {
             try
             {
-                _activity.RunOnUiThread(() =>
-                    Toast.MakeText(_activity, "Nagda-download ng update...", ToastLength.Long)?.Show()
-                );
+                var request = new DownloadManager.Request(Android.Net.Uri.Parse(apkUrl));
+                request.SetTitle("gBoiCarLauncher Update");
+                request.SetDescription($"Downloading {newVersion}...");
+                request.SetNotificationVisibility(DownloadVisibility.VisibleNotifyCompleted);
+                request.SetDestinationInExternalPublicDir(Android.OS.Environment.DirectoryDownloads, $"gBoiCarLauncher-{newVersion}.apk");
 
-                using var client = new HttpClient();
-                var apkBytes = await client.GetByteArrayAsync(apkUrl);
-
-                var apkFile = new Java.IO.File(_activity.GetExternalFilesDir(null), "update.apk");
-                await File.WriteAllBytesAsync(apkFile.AbsolutePath, apkBytes);
+                var manager = (DownloadManager?)_activity.GetSystemService(Context.DownloadService);
+                manager?.Enqueue(request);
 
                 var prefs = _activity.GetSharedPreferences("gBoiPrefs", FileCreationMode.Private);
                 prefs?.Edit()?.PutString("installed_version", newVersion)?.Apply();
 
-                var apkUri = FileProvider.GetUriForFile(_activity, $"{_activity.PackageName}.fileprovider", apkFile);
-
-                var intent = new Intent(Intent.ActionView);
-                intent.SetDataAndType(apkUri, "application/vnd.android.package-archive");
-                intent.AddFlags(ActivityFlags.GrantReadUriPermission);
-                intent.AddFlags(ActivityFlags.NewTask);
-
-                _activity.StartActivity(intent);
+                Toast.MakeText(_activity, "Nagda-download na! I-tap ang notification o buksan ang Downloads folder para i-install.", ToastLength.Long)?.Show();
             }
             catch (Exception ex)
             {
-                _activity.RunOnUiThread(() =>
-                    Toast.MakeText(_activity, $"Update failed: {ex.Message}", ToastLength.Long)?.Show()
-                );
+                Toast.MakeText(_activity, $"Download error: {ex.Message}", ToastLength.Long)?.Show();
             }
         }
     }
