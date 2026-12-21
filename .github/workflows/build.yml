@@ -1,34 +1,31 @@
-name: Build gBoi Car Launcher APK
+name: Build Android APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main" ]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 8.0.x
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
-    - name: Install Android Workload
-      run: dotnet workload install android
+      - name: Install Android Workload
+        run: dotnet workload install android
 
-    - name: Build & Sign APK
-      run: dotnet publish -f net8.0-android -c Release -o ./output
+      - name: Build & Sign APK
+        run: dotnet publish -f net8.0-android -c Release -o ./output
 
-    - name: Upload APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: gBoiCarLauncher-APK
-        path: ./output/*-Signed.apk
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gBoiCarLauncher-APK
+          path: ./output/*-Signed.apk
