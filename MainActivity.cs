@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Android.App;
 using Android.Content;
@@ -32,11 +31,7 @@ namespace gBoiCarLauncher
     public class MainActivity : Activity, ILocationListener
     {
         private LocationManager? _locationManager;
-        private TextView? _speedText;
-        private TextView? _odometerText;
-        private TextView? _tripTimerText;
-        private TextView? _dateTimeText;
-        private TextView? _badgeText;
+        private TextView? _speedText, _odometerText, _tripTimerText, _dateTimeText, _badgeText;
         private WebView? _mapWebView;
         private Handler? _uiHandler;
 
@@ -50,7 +45,6 @@ namespace gBoiCarLauncher
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
-
             Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
             _tripStartMillis = SystemClock.ElapsedRealtime();
 
@@ -64,18 +58,11 @@ namespace gBoiCarLauncher
 
         private void BuildCockpitUI()
         {
-            var root = new LinearLayout(this)
-            {
-                Orientation = Orientation.Horizontal
-            };
+            var root = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             root.SetBackgroundColor(Color.ParseColor("#0B0E14"));
             root.SetPadding(16, 16, 16, 16);
 
-            // LEFT PANEL: SPEEDOMETER & COCKPIT
-            var leftPanel = new LinearLayout(this)
-            {
-                Orientation = Orientation.Vertical
-            };
+            var leftPanel = new LinearLayout(this) { Orientation = Orientation.Vertical };
             leftPanel.SetGravity(GravityFlags.CenterHorizontal);
             var leftParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1.15f);
             leftParams.SetMargins(0, 0, 12, 0);
@@ -83,24 +70,12 @@ namespace gBoiCarLauncher
             leftPanel.SetBackgroundColor(Color.ParseColor("#141923"));
             leftPanel.SetPadding(16, 12, 16, 12);
 
-            // Top bar: RGB gBoi Badge + Date/Time
             var topRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            topRow.SetGravity(GravityFlags.CenterVertical);
-
-            _badgeText = new TextView(this)
-            {
-                Text = " gBoi ",
-                TextSize = 16f
-            };
+            _badgeText = new TextView(this) { Text = " gBoi ", TextSize = 16f };
             _badgeText.SetTypeface(Typeface.SansSerif, TypefaceStyle.BoldItalic);
             _badgeText.SetTextColor(Color.Cyan);
 
-            _dateTimeText = new TextView(this)
-            {
-                Text = DateTime.Now.ToString("ddd, MMM dd  hh:mm tt"),
-                TextSize = 14f,
-                Gravity = GravityFlags.End
-            };
+            _dateTimeText = new TextView(this) { Text = DateTime.Now.ToString("ddd, MMM dd  hh:mm tt"), TextSize = 14f, Gravity = GravityFlags.End };
             _dateTimeText.SetTextColor(Color.LightGray);
             _dateTimeText.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
 
@@ -108,45 +83,22 @@ namespace gBoiCarLauncher
             topRow.AddView(_dateTimeText);
             leftPanel.AddView(topRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            // Speedometer Readout (0 - 140 km/h)
-            _speedText = new TextView(this)
-            {
-                Text = "0",
-                TextSize = 72f,
-                Gravity = GravityFlags.Center
-            };
+            _speedText = new TextView(this) { Text = "0", TextSize = 72f, Gravity = GravityFlags.Center };
             _speedText.SetTypeface(Typeface.SansSerif, TypefaceStyle.BoldItalic);
             _speedText.SetTextColor(Color.White);
             leftPanel.AddView(_speedText);
 
-            var unitLabel = new TextView(this)
-            {
-                Text = "KM/H  •  HYUNDAI EON",
-                TextSize = 12f,
-                Gravity = GravityFlags.Center
-            };
+            var unitLabel = new TextView(this) { Text = "KM/H  •  HYUNDAI EON", TextSize = 12f, Gravity = GravityFlags.Center };
             unitLabel.SetTextColor(Color.ParseColor("#38BDF8"));
             leftPanel.AddView(unitLabel);
 
-            // Odometer & Trip Timer Row
             var statsRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             statsRow.SetPadding(0, 14, 0, 14);
-
-            _odometerText = new TextView(this)
-            {
-                Text = $"ODO: {_totalOdometerKm:00000.0} km",
-                TextSize = 14f,
-                Gravity = GravityFlags.Start
-            };
+            _odometerText = new TextView(this) { Text = $"ODO: {_totalOdometerKm:00000.0} km", TextSize = 14f, Gravity = GravityFlags.Start };
             _odometerText.SetTextColor(Color.ParseColor("#E2E8F0"));
             _odometerText.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
 
-            _tripTimerText = new TextView(this)
-            {
-                Text = "TRIP: 00:00",
-                TextSize = 14f,
-                Gravity = GravityFlags.End
-            };
+            _tripTimerText = new TextView(this) { Text = "TRIP: 00:00", TextSize = 14f, Gravity = GravityFlags.End };
             _tripTimerText.SetTextColor(Color.ParseColor("#E2E8F0"));
             _tripTimerText.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
 
@@ -154,154 +106,72 @@ namespace gBoiCarLauncher
             statsRow.AddView(_tripTimerText);
             leftPanel.AddView(statsRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            // Media Bar (Apple Music + Prev / Play-Pause / Next)
             var mediaBar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             mediaBar.SetGravity(GravityFlags.Center);
             mediaBar.SetBackgroundColor(Color.ParseColor("#1E293B"));
             mediaBar.SetPadding(8, 8, 8, 8);
 
-            var btnAppleMusic = CreateFlatButton("Apple Music", "#FA243C");
-            btnAppleMusic.Click += (s, e) => LaunchAppByPackage("com.apple.android.music");
-
-            var btnPrev = CreateFlatButton("⏮", "#334155");
+            var btnApple = CreateBtn("Apple Music", "#FA243C");
+            btnApple.Click += (s, e) => LaunchApp("com.apple.android.music");
+            var btnPrev = CreateBtn("⏮", "#334155");
             btnPrev.Click += (s, e) => SendMediaKey(Keycode.MediaPrevious);
-
-            var btnPlayPause = CreateFlatButton("⏯", "#0284C7");
-            btnPlayPause.Click += (s, e) => SendMediaKey(Keycode.MediaPlayPause);
-
-            var btnNext = CreateFlatButton("⏭", "#334155");
+            var btnPlay = CreateBtn("⏯", "#0284C7");
+            btnPlay.Click += (s, e) => SendMediaKey(Keycode.MediaPlayPause);
+            var btnNext = CreateBtn("⏭", "#334155");
             btnNext.Click += (s, e) => SendMediaKey(Keycode.MediaNext);
 
-            mediaBar.AddView(btnAppleMusic);
+            mediaBar.AddView(btnApple);
             mediaBar.AddView(btnPrev);
-            mediaBar.AddView(btnPlayPause);
+            mediaBar.AddView(btnPlay);
             mediaBar.AddView(btnNext);
             leftPanel.AddView(mediaBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            // Bottom Quick Action Row: Bluetooth + All Apps
             var bottomRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             bottomRow.SetGravity(GravityFlags.Center);
             bottomRow.SetPadding(0, 12, 0, 0);
-
-            var btnBt = CreateFlatButton("Bluetooth", "#1D4ED8");
+            var btnBt = CreateBtn("Bluetooth", "#1D4ED8");
             btnBt.Click += (s, e) => StartActivity(new Intent(Android.Provider.Settings.ActionBluetoothSettings));
-
-            var btnAllApps = CreateFlatButton("All Apps", "#0F766E");
-            btnAllApps.Click += (s, e) => ShowAllAppsDialog();
-
+            var btnApps = CreateBtn("All Apps", "#0F766E");
+            btnApps.Click += (s, e) => ShowAllApps();
             bottomRow.AddView(btnBt);
-            bottomRow.AddView(btnAllApps);
+            bottomRow.AddView(btnApps);
             leftPanel.AddView(bottomRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            // RIGHT PANEL: LIVE TRAFFIC MAP
             var rightPanel = new FrameLayout(this);
-            var rightParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1.35f);
-            rightPanel.LayoutParameters = rightParams;
+            rightPanel.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1.35f);
             rightPanel.SetBackgroundColor(Color.ParseColor("#141923"));
 
             _mapWebView = new WebView(this);
             _mapWebView.Settings.JavaScriptEnabled = true;
             _mapWebView.Settings.DomStorageEnabled = true;
             _mapWebView.SetWebViewClient(new WebViewClient());
-            LoadLiveMapHtml();
+            string style = (DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6) ? "night" : "main";
+            _mapWebView.LoadUrl($"file:///android_asset/map.html?key={TomTomApiKey}&style={style}");
 
-            rightPanel.AddView(_mapWebView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent,
-                ViewGroup.LayoutParams.MatchParent));
-
+            rightPanel.AddView(_mapWebView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             root.AddView(leftPanel);
             root.AddView(rightPanel);
             SetContentView(root);
         }
 
-        private Button CreateFlatButton(string text, string hexColor)
+        private Button CreateBtn(string text, string hex)
         {
-            var btn = new Button(this)
-            {
-                Text = text,
-                TextSize = 12f
-            };
-            btn.SetTextColor(Color.White);
-            btn.SetBackgroundColor(Color.ParseColor(hexColor));
+            var b = new Button(this) { Text = text, TextSize = 12f };
+            b.SetTextColor(Color.White);
+            b.SetBackgroundColor(Color.ParseColor(hex));
             var lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
             lp.SetMargins(6, 0, 6, 0);
-            btn.LayoutParameters = lp;
-            return btn;
-        }
-
-        private void LoadLiveMapHtml()
-        {
-            bool isNight = DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6;
-            string mapStyle = isNight ? "night" : "main";
-
-            string html = @"<!DOCTYPE html>
-<html>
-<head>
-<meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<link rel='stylesheet' href='https://unpkg.com' />
-<script src='https://unpkg.com'></script>
-<style>
-  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b0e14; }
-</style>
-</head>
-<body>
-<div id='map'></div>
-<script>
-        private void LoadLiveMapHtml()
-        {
-            bool isNight = DateTime.Now.Hour >= 18 || DateTime.Now.Hour < 6;
-            string mapStyle = isNight ? "night" : "main";
-
-            string html = @"<!DOCTYPE html>
-<html>
-<head>
-<meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<link rel='stylesheet' href='https://unpkg.com' />
-<script src='https://unpkg.com'></script>
-<style>
-  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b0e14; }
-</style>
-</head>
-<body>
-<div id='map'></div>
-<script>
-  var map = L.map('map', { zoomControl: false }).setView([14.1792, 121.2856], 15);
-  L.tileLayer('https://tomtom.com{z}/{x}/{y}.png?key=**KEY**', {
-    maxZoom: 19
-  }).addTo(map);
-  L.tileLayer('https://tomtom.com{z}/{x}/{y}.png?key=**KEY**', {
-    maxZoom: 19,
-    opacity: 0.85
-  }).addTo(map);
-  var carMarker = L.circleMarker([14.1792, 121.2856], {
-    radius: 8,
-    color: '#38bdf8',
-    fillColor: '#0284c7',
-    fillOpacity: 1
-  }).addTo(map);
-  function updateCarPos(lat, lng) {
-    carMarker.setLatLng([lat, lng]);
-    map.panTo([lat, lng]);
-  }
-</script>
-</body>
-</html>";
-
-            html = html.Replace("**STYLE**", mapStyle).Replace("**KEY**", TomTomApiKey);
-            _mapWebView?.LoadDataWithBaseURL("https://localhost", html, "text/html", "UTF-8", null);
+            b.LayoutParameters = lp;
+            return b;
         }
 
         private void SetupLocation()
         {
             if (CheckSelfPermission(Android.Manifest.Permission.AccessFineLocation) != Permission.Granted)
             {
-                RequestPermissions(new[] {
-                    Android.Manifest.Permission.AccessFineLocation,
-                    Android.Manifest.Permission.AccessCoarseLocation
-                }, 101);
+                RequestPermissions(new[] { Android.Manifest.Permission.AccessFineLocation, Android.Manifest.Permission.AccessCoarseLocation }, 101);
                 return;
             }
-
             _locationManager = (LocationManager?)GetSystemService(LocationService);
             _locationManager?.RequestLocationUpdates(LocationManager.GpsProvider, 1000, 1f, this);
         }
@@ -309,10 +179,7 @@ namespace gBoiCarLauncher
         public override void OnRequestPermissionsResult(int requestCode, string[] permissions, [GeneratedEnum] Permission[] grantResults)
         {
             base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-            if (requestCode == 101 && grantResults.Length > 0 && grantResults[0] == Permission.Granted)
-            {
-                SetupLocation();
-            }
+            if (requestCode == 101 && grantResults.Length > 0 && grantResults[0] == Permission.Granted) SetupLocation();
         }
 
         public void OnLocationChanged(Location location)
@@ -323,14 +190,11 @@ namespace gBoiCarLauncher
 
             if (_lastLocation != null && speedKmh > 0f)
             {
-                float distMeters = _lastLocation.DistanceTo(location);
-                if (distMeters > 1f && distMeters < 500f)
+                float d = _lastLocation.DistanceTo(location);
+                if (d > 1f && d < 500f)
                 {
-                    _totalOdometerKm += distMeters / 1000.0;
-                    GetSharedPreferences("gBoiPrefs", FileCreationMode.Private)?
-                        .Edit()?
-                        .PutFloat("odometer_km", (float)_totalOdometerKm)?
-                        .Apply();
+                    _totalOdometerKm += d / 1000.0;
+                    GetSharedPreferences("gBoiPrefs", FileCreationMode.Private)?.Edit()?.PutFloat("odometer_km", (float)_totalOdometerKm)?.Apply();
                 }
             }
             _lastLocation = location;
@@ -353,22 +217,18 @@ namespace gBoiCarLauncher
             Action? tick = null;
             tick = () =>
             {
-                if (_dateTimeText != null)
-                    _dateTimeText.Text = DateTime.Now.ToString("ddd, MMM dd  hh:mm tt");
-
+                if (_dateTimeText != null) _dateTimeText.Text = DateTime.Now.ToString("ddd, MMM dd  hh:mm tt");
                 if (_tripTimerText != null)
                 {
-                    var elapsed = TimeSpan.FromMilliseconds(SystemClock.ElapsedRealtime() - _tripStartMillis);
-                    _tripTimerText.Text = $"TRIP: {(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}";
+                    var el = TimeSpan.FromMilliseconds(SystemClock.ElapsedRealtime() - _tripStartMillis);
+                    _tripTimerText.Text = $"TRIP: {(int)el.TotalHours:00}:{el.Minutes:00}";
                 }
-
                 if (_badgeText != null)
                 {
                     Color[] rgb = { Color.Cyan, Color.Magenta, Color.Lime, Color.Yellow, Color.DeepSkyBlue };
                     _badgeText.SetTextColor(rgb[_rgbStep % rgb.Length]);
                     _rgbStep++;
                 }
-
                 _uiHandler?.PostDelayed(tick!, 1000);
             };
             _uiHandler.Post(tick);
@@ -376,46 +236,32 @@ namespace gBoiCarLauncher
 
         private void SendMediaKey(Keycode key)
         {
-            var audioManager = (AudioManager?)GetSystemService(AudioService);
-            if (audioManager == null) return;
-            long eventTime = SystemClock.UptimeMillis();
-            audioManager.DispatchMediaKeyEvent(new KeyEvent(eventTime, eventTime, KeyEventActions.Down, key, 0));
-            audioManager.DispatchMediaKeyEvent(new KeyEvent(eventTime, eventTime, KeyEventActions.Up, key, 0));
+            var am = (AudioManager?)GetSystemService(AudioService);
+            if (am == null) return;
+            long t = SystemClock.UptimeMillis();
+            am.DispatchMediaKeyEvent(new KeyEvent(t, t, KeyEventActions.Down, key, 0));
+            am.DispatchMediaKeyEvent(new KeyEvent(t, t, KeyEventActions.Up, key, 0));
         }
 
-        private void LaunchAppByPackage(string packageName)
+        private void LaunchApp(string pkg)
         {
-            var intent = PackageManager?.GetLaunchIntentForPackage(packageName);
-            if (intent != null)
-            {
-                StartActivity(intent);
-            }
-            else
-            {
-                Toast.MakeText(this, "App not installed on head unit", ToastLength.Short)?.Show();
-            }
+            var intent = PackageManager?.GetLaunchIntentForPackage(pkg);
+            if (intent != null) StartActivity(intent);
+            else Toast.MakeText(this, "App not installed", ToastLength.Short)?.Show();
         }
 
-        private void ShowAllAppsDialog()
+        private void ShowAllApps()
         {
             if (PackageManager == null) return;
             var mainIntent = new Intent(Intent.ActionMain, null);
             mainIntent.AddCategory(Intent.CategoryLauncher);
-
-            var apps = PackageManager.QueryIntentActivities(mainIntent, 0)
-                .OrderBy(r => r.LoadLabel(PackageManager))
-                .ToList();
-
-            var appNames = apps.Select(r => r.LoadLabel(PackageManager)).ToArray();
-
-            new AlertDialog.Builder(this)
-                .SetTitle("All Apps")
-                .SetItems(appNames, (s, args) =>
-                {
-                    var pkg = apps[args.Which].ActivityInfo?.PackageName;
-                    if (!string.IsNullOrEmpty(pkg)) LaunchAppByPackage(pkg);
-                })
-                .Show();
+            var apps = PackageManager.QueryIntentActivities(mainIntent, 0).OrderBy(r => r.LoadLabel(PackageManager)).ToList();
+            var names = apps.Select(r => r.LoadLabel(PackageManager)).ToArray();
+            new AlertDialog.Builder(this).SetTitle("All Apps").SetItems(names, (s, args) =>
+            {
+                var pkg = apps[args.Which].ActivityInfo?.PackageName;
+                if (!string.IsNullOrEmpty(pkg)) LaunchApp(pkg);
+            }).Show();
         }
     }
 }
